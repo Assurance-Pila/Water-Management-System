@@ -4,7 +4,7 @@ import { Droplets, Bell, User } from 'lucide-react';
 function Topbar({ navItems, activeNav, onNavChange, isAdmin, onLogoClick }) {
   return (
     <div style={{
-      height: 60, background: C.bluePrimary,
+      height: 60, background: C.blueNavbar,
       display: "flex", alignItems: "center",
       padding: "0 40px", justifyContent: "space-between",
       position: "sticky", top: 0, zIndex: 100,

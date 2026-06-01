@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import { setItem, removeItem } from '../utils/storage';
 import { C } from '../constants/colors';
 import Topbar from '../components/Topbar';
 import TableHeader from '../components/TableHeader';
 import TableRow from '../components/TableRow';
 import Pill from '../components/Pill';
 import Btn from '../components/Btn';
-import { Camera, Upload, LogOut } from 'lucide-react';
+import { Camera, Upload, LogOut, AlertCircle } from 'lucide-react';
 
 function MeterReadings({ onNavigate, user, onLogout }) {
   const navItems = ["Dashboard", "Meter Readings"];
@@ -14,6 +15,7 @@ function MeterReadings({ onNavigate, user, onLogout }) {
   const [confidence, setConfidence] = useState('');
   const [uploaded, setUploaded] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [rejectionInfo, setRejectionInfo] = useState(null);
 
   useEffect(() => {
     const storedReadings = localStorage.getItem('camflow_readings');
@@ -27,6 +29,15 @@ function MeterReadings({ onNavigate, user, onLogout }) {
         ["Feb 1, 2026", "4,185 m³", "24 m³", "52%", "Pending Approval"],
         ["Jan 1, 2026", "4,161 m³", "30 m³", "88%", "Approved"],
       ]);
+    }
+
+    // Check for reading rejection
+    const storedRejection = localStorage.getItem('camflow_reading_rejection');
+    if (storedRejection) {
+      const rejectionData = JSON.parse(storedRejection);
+      if (rejectionData.needsRetake) {
+        setRejectionInfo(rejectionData);
+      }
     }
   }, []);
 
@@ -78,7 +89,13 @@ function MeterReadings({ onNavigate, user, onLogout }) {
 
     const updatedReadings = [newReadingEntry, ...readings];
     setReadings(updatedReadings);
-    localStorage.setItem('camflow_readings', JSON.stringify(updatedReadings));
+    setItem('camflow_readings', JSON.stringify(updatedReadings));
+    
+    // Clear rejection flag if user was prompted to retake
+    if (rejectionInfo) {
+      removeItem('camflow_reading_rejection');
+      setRejectionInfo(null);
+    }
     
     setExtractedReading('');
     setConfidence('');
@@ -96,6 +113,18 @@ function MeterReadings({ onNavigate, user, onLogout }) {
     <div style={{ fontFamily: "system-ui, sans-serif", background: C.pageBg, minHeight: "100vh" }}>
       <Topbar navItems={navItems} activeNav="Meter Readings" onNavChange={handleNavChange} onLogoClick={handleLogoClick} />
       <div style={{ padding: "20px 40px" }}>
+        {/* Rejection Alert */}
+        {rejectionInfo && (
+          <div style={{ background: C.redBg, border: `1px solid ${C.redText}`, borderRadius: 8, padding: 16, marginBottom: 20, display: "flex", alignItems: "center", gap: 12 }}>
+            <AlertCircle size={24} color={C.redText} />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 500, color: C.redText, marginBottom: 4 }}>Reading Rejected - Please Retake Photo</div>
+              <div style={{ fontSize: 12, color: C.redText }}>
+                Your meter reading from {rejectionInfo.rejectionDate} was rejected by the admin. Please upload a new clear photo of your meter.
+              </div>
+            </div>
+          </div>
+        )}
         <div style={{ background: C.white, borderRadius: 8, border: `0.5px solid ${C.borderDefault}`, display: "flex", overflow: "hidden" }}>
           {/* Left panel */}
           <div style={{ flex: 1, padding: 16, borderRight: `0.5px solid ${C.borderDefault}` }}>

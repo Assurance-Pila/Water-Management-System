@@ -6,6 +6,7 @@ import { Droplets, ArrowRight } from 'lucide-react';
 function Login({ onNavigate, onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('subscriber');
   const [error, setError] = useState('');
 
   const handleSubmit = (e) => {
@@ -31,6 +32,7 @@ function Login({ onNavigate, onLogin }) {
       email,
       fullName: email.split('@')[0],
       meterNumber: 'CF-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
+      role,
     };
 
     onLogin && onLogin(userData);
@@ -53,7 +55,7 @@ function Login({ onNavigate, onLogin }) {
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 32 }}>
           <h1 style={{ fontSize: 24, fontWeight: 500, color: C.textPrimary, margin: "0 0 8px" }}>Welcome back</h1>
-          <p style={{ fontSize: 13, color: C.textSecondary, margin: 0 }}>Sign in to your subscriber account</p>
+          <p style={{ fontSize: 13, color: C.textSecondary, margin: 0 }}>Sign in to your account</p>
         </div>
 
         {/* Error Message */}
@@ -65,6 +67,32 @@ function Login({ onNavigate, onLogin }) {
 
         {/* Form */}
         <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: 20 }}>
+            <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Role</label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              style={{
+                width: "100%",
+                height: 48,
+                borderRadius: 8,
+                border: `1px solid ${C.borderDefault}`,
+                background: C.white,
+                padding: "0 14px",
+                fontSize: 14,
+                fontFamily: "inherit",
+                color: C.textPrimary,
+                boxSizing: "border-box",
+              }}
+              required
+            >
+              <option value="subscriber">Subscriber (Consumer)</option>
+              <option value="admin">Administrator</option>
+              <option value="technician">Technician</option>
+              <option value="staff">Staff</option>
+            </select>
+          </div>
+
           <div style={{ marginBottom: 20 }}>
             <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Email Address</label>
             <input

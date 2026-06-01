@@ -4,6 +4,7 @@ export const C = {
   blueDark: "#0C447C",
   blueLight: "#E6F1FB",
   blueLightest: "#B5D4F4",
+  blueNavbar: "#4A90E2",
   white: "#FFFFFF",
   pageBg: "#F5F5F5",
   textPrimary: "#2C2C2A",

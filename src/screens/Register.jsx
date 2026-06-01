@@ -11,6 +11,7 @@ function Register({ onNavigate, onLogin }) {
     meterNumber: '',
     password: '',
     confirmPassword: '',
+    role: 'subscriber',
   });
   const [error, setError] = useState('');
 
@@ -22,8 +23,13 @@ function Register({ onNavigate, onLogin }) {
     e.preventDefault();
     setError('');
 
-    if (!formData.fullName || !formData.email || !formData.phone || !formData.meterNumber || !formData.password || !formData.confirmPassword) {
-      setError('Please fill in all fields');
+    if (!formData.fullName || !formData.email || !formData.phone || !formData.password || !formData.confirmPassword) {
+      setError('Please fill in all required fields');
+      return;
+    }
+
+    if (formData.role === 'subscriber' && !formData.meterNumber) {
+      setError('Meter number is required for subscribers');
       return;
     }
 
@@ -47,6 +53,7 @@ function Register({ onNavigate, onLogin }) {
       fullName: formData.fullName,
       phone: formData.phone,
       meterNumber: formData.meterNumber,
+      role: formData.role,
     };
 
     onLogin && onLogin(userData);
@@ -134,6 +141,33 @@ function Register({ onNavigate, onLogin }) {
           </div>
 
           <div style={{ marginBottom: 20 }}>
+            <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Role</label>
+            <select
+              name="role"
+              value={formData.role}
+              onChange={handleChange}
+              style={{
+                width: "100%",
+                height: 48,
+                borderRadius: 8,
+                border: `1px solid ${C.borderDefault}`,
+                background: C.white,
+                padding: "0 14px",
+                fontSize: 14,
+                fontFamily: "inherit",
+                color: C.textPrimary,
+                boxSizing: "border-box",
+              }}
+              required
+            >
+              <option value="subscriber">Subscriber (Consumer)</option>
+              <option value="admin">Administrator</option>
+              <option value="technician">Technician</option>
+              <option value="staff">Staff</option>
+            </select>
+          </div>
+
+          <div style={{ marginBottom: 20 }}>
             <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Email Address</label>
             <input
               type="email"
@@ -158,30 +192,32 @@ function Register({ onNavigate, onLogin }) {
             />
           </div>
 
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Meter Number</label>
-            <input
-              type="text"
-              name="meterNumber"
-              value={formData.meterNumber}
-              onChange={handleChange}
-              placeholder="Enter your meter number"
-              autoComplete="off"
-              style={{
-                width: "100%",
-                height: 48,
-                borderRadius: 8,
-                border: `1px solid ${C.borderDefault}`,
-                background: C.white,
-                padding: "0 14px",
-                fontSize: 14,
-                fontFamily: "inherit",
-                color: C.textPrimary,
-                boxSizing: "border-box",
-              }}
-              required
-            />
-          </div>
+          {formData.role === 'subscriber' && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>Meter Number</label>
+              <input
+                type="text"
+                name="meterNumber"
+                value={formData.meterNumber}
+                onChange={handleChange}
+                placeholder="Enter your meter number"
+                autoComplete="off"
+                style={{
+                  width: "100%",
+                  height: 48,
+                  borderRadius: 8,
+                  border: `1px solid ${C.borderDefault}`,
+                  background: C.white,
+                  padding: "0 14px",
+                  fontSize: 14,
+                  fontFamily: "inherit",
+                  color: C.textPrimary,
+                  boxSizing: "border-box",
+                }}
+                required={formData.role === 'subscriber'}
+              />
+            </div>
+          )}
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
             <div>

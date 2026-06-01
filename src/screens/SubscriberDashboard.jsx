@@ -1,17 +1,43 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { C } from '../constants/colors';
 import Topbar from '../components/Topbar';
 import StatCard from '../components/StatCard';
 import MiniBarChart from '../components/MiniBarChart';
 import Pill from '../components/Pill';
 import Btn from '../components/Btn';
-import { Camera, CreditCard, AlertTriangle, LogOut } from 'lucide-react';
+import { Camera, CreditCard, AlertTriangle, LogOut, Droplets } from 'lucide-react';
 
 function SubscriberDashboard({ onNavigate, user, onLogout }) {
-  const navItems = ["Dashboard", "Meter Readings"];
+  const navItems = ["Dashboard", "Meter Readings", "Bills & Payment", "Complaints"];
   const [activeNav, setActiveNav] = useState("Dashboard");
   const chartData = [180, 210, 175, 230, 195, 240];
   const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"];
+  
+  // Load bills from localStorage
+  const [bills, setBills] = useState([]);
+  useEffect(() => {
+    const storedBills = localStorage.getItem('camflow_bills');
+    if (storedBills) {
+      setBills(JSON.parse(storedBills));
+    }
+  }, []);
+
+  // Reload bills when localStorage changes
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const storedBills = localStorage.getItem('camflow_bills');
+      if (storedBills) {
+        setBills(JSON.parse(storedBills));
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('camflow-localstorage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('camflow-localstorage', handleStorageChange);
+    };
+  }, []);
 
   const handleNavChange = (nav) => {
     setActiveNav(nav);
@@ -19,6 +45,10 @@ function SubscriberDashboard({ onNavigate, user, onLogout }) {
       onNavigate('meter-readings');
     } else if (nav === "Dashboard" && onNavigate) {
       onNavigate('dashboard');
+    } else if (nav === "Bills & Payment" && onNavigate) {
+      onNavigate('bills-payment');
+    } else if (nav === "Complaints" && onNavigate) {
+      onNavigate('complaints');
     }
   };
 
@@ -41,16 +71,23 @@ function SubscriberDashboard({ onNavigate, user, onLogout }) {
 
       {/* Hero band */}
       <div style={{ background: C.bluePrimary, padding: "24px 40px 36px" }}>
-        <div style={{ fontSize: 18, fontWeight: 500, color: C.white, marginBottom: 4 }}>Good morning, {displayName} 👋</div>
+        <div style={{ fontSize: 18, fontWeight: 500, color: C.white, marginBottom: 4 }}>Welcome, {displayName} 👋</div>
         <div style={{ fontSize: 10, color: "rgba(255,255,255,0.7)", marginBottom: 20 }}>Account: #ACC-{Math.random().toString(36).substr(2, 5).toUpperCase()} · Meter: {meterNumber} · Yaoundé Zone 3</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
-          {[["Current Bill", "12,450 FCFA", "Due: June 15, 2026"], ["This Month", "24 m³", "Consumption"], ["All-time", "1,240 m³", "Total usage"]].map(([lbl, val, sub]) => (
-            <div key={lbl} style={{ background: "rgba(255,255,255,0.15)", borderRadius: 10, padding: "12px 16px" }}>
-              <div style={{ fontSize: 9, color: "rgba(255,255,255,0.7)", marginBottom: 4 }}>{lbl}</div>
-              <div style={{ fontSize: 18, fontWeight: 500, color: C.white }}>{val}</div>
-              <div style={{ fontSize: 9, color: "rgba(255,255,255,0.6)", marginTop: 2 }}>{sub}</div>
-            </div>
-          ))}
+          {(() => {
+            const pendingBill = bills.find(b => b[4] === "Pending");
+            return [
+              ["Current Bill", pendingBill ? pendingBill[2] : "No pending bill", pendingBill ? `Due: ${pendingBill[3]}` : "All bills paid"],
+              ["This Month", "24 m³", "Consumption"],
+              ["All-time", "1,240 m³", "Total usage"]
+            ].map(([lbl, val, sub]) => (
+              <div key={lbl} style={{ background: "rgba(255,255,255,0.15)", borderRadius: 10, padding: "12px 16px" }}>
+                <div style={{ fontSize: 9, color: "rgba(255,255,255,0.7)", marginBottom: 4 }}>{lbl}</div>
+                <div style={{ fontSize: 18, fontWeight: 500, color: C.white }}>{val}</div>
+                <div style={{ fontSize: 9, color: "rgba(255,255,255,0.6)", marginTop: 2 }}>{sub}</div>
+              </div>
+            ));
+          })()}
         </div>
       </div>
 
@@ -59,8 +96,8 @@ function SubscriberDashboard({ onNavigate, user, onLogout }) {
         {/* Row 1 — Stats */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 14 }}>
           <StatCard label="Total Consumption" value="1,240 m³" sub="All time" />
-          <StatCard label="Bills Paid" value="18" sub="On time" />
-          <StatCard label="Active Complaints" value="1" sub="In review" />
+          <StatCard label="Bills Paid" value={bills.filter(b => b[4] === "Paid").length.toString()} sub="On time" />
+          <StatCard label="Pending Bills" value={bills.filter(b => b[4] === "Pending").length.toString()} sub="Awaiting payment" accent />
           <StatCard label="Last Reading" value="4,280 m³" sub="Submitted Apr 28" accent />
         </div>
 
@@ -76,15 +113,17 @@ function SubscriberDashboard({ onNavigate, user, onLogout }) {
           {/* Recent Bills */}
           <div style={{ background: C.white, borderRadius: 8, border: `0.5px solid ${C.borderDefault}`, padding: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, marginBottom: 12 }}>Recent Bills</div>
-            {[["Apr 2026", "12,450 FCFA", "Pending"], ["Mar 2026", "10,800 FCFA", "Paid"], ["Feb 2026", "11,200 FCFA", "Paid"]].map(([p, a, s]) => (
-              <div key={p} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: `0.5px solid ${C.borderDefault}` }}>
+            {bills.length > 0 ? bills.slice(0, 3).map(([p, a, s], i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < 2 ? `0.5px solid ${C.borderDefault}` : "none" }}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary }}>{p}</div>
                   <div style={{ fontSize: 10, color: C.textMuted }}>{a}</div>
                 </div>
                 <Pill status={s} />
               </div>
-            ))}
+            )) : (
+              <div style={{ fontSize: 11, color: C.textMuted, padding: "8px 0" }}>No bills yet</div>
+            )}
           </div>
 
           {/* Quick Actions */}
@@ -95,7 +134,11 @@ function SubscriberDashboard({ onNavigate, user, onLogout }) {
               [CreditCard, "Pay Current Bill", false],
               [AlertTriangle, "Report a Fault", false],
             ].map(([Icon, lbl, highlighted]) => (
-              <div key={lbl} onClick={() => lbl === "Upload Meter Image" && onNavigate && onNavigate('meter-readings')} style={{
+              <div key={lbl} onClick={() => {
+                if (lbl === "Upload Meter Image" && onNavigate) onNavigate('meter-readings');
+                if (lbl === "Pay Current Bill" && onNavigate) onNavigate('pay-bill');
+                if (lbl === "Report a Fault" && onNavigate) onNavigate('report-fault');
+              }} style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "10px 12px", borderRadius: 8, marginBottom: 8, cursor: "pointer",
                 background: highlighted ? C.blueLight : C.white,

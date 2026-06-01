@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { C } from '../constants/colors';
+import { removeItem } from '../utils/storage';
 import Btn from '../components/Btn';
 import { Droplets, Mail, Phone, MapPin, Send, Clock, LogOut } from 'lucide-react';
 
@@ -48,7 +49,7 @@ function Contact({ onNavigate, user }) {
               <Btn variant="navOutline" onClick={() => onNavigate && onNavigate('dashboard')}>Dashboard</Btn>
               <div 
                 onClick={() => {
-                  localStorage.removeItem('camflow_user');
+                  removeItem('camflow_user');
                   window.location.reload();
                 }}
                 style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.3)", color: C.white, fontSize: 12, cursor: "pointer", background: "transparent" }}
